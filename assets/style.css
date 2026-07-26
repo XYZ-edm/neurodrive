@@ -1,4 +1,4 @@
-/* NeuroDrive — visual shell.
+/* NeuroDrive -- visual shell.
    Dark-first, single accent per signal: green = focus/throttle, blue = calm,
    red = brake engaged. Nothing here knows anything about EEG hardware. */
 
@@ -19,7 +19,7 @@
 
 body {
   margin: 0;
-  padding: 32px 20px 48px;
+  padding: 20px 20px 26px;
   background:
     radial-gradient(900px 500px at 50% -10%, #182033 0%, transparent 60%),
     var(--bg);
@@ -28,7 +28,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 22px;
+  gap: 14px;
   min-height: 100vh;
 }
 
@@ -70,8 +70,19 @@ h1 {
   max-width: 660px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 12px;
 }
+
+/* Controls and telemetry share one row so the maze itself clears the fold
+   on a laptop. A demo you have to scroll to find is a demo nobody plays. */
+.top-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.top-row > * { min-width: 0; }
 
 .panel {
   background: var(--panel);
@@ -96,8 +107,9 @@ h1 {
   color: var(--ink-dim);
   font: inherit;
   font-size: 0.85rem;
-  padding: 9px 6px;
+  padding: 9px 4px;
   border-radius: 7px;
+  white-space: nowrap;
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
@@ -139,7 +151,7 @@ h1 {
 
 .meter {
   display: grid;
-  grid-template-columns: 132px 1fr 34px;
+  grid-template-columns: 108px 1fr 26px;
   align-items: center;
   gap: 12px;
 }
@@ -308,7 +320,8 @@ canvas {
   max-width: 560px;
 }
 
-@media (max-width: 560px) {
+@media (max-width: 620px) {
+  .top-row { grid-template-columns: 1fr; }
   .legend { grid-template-columns: repeat(2, 1fr); }
   .meter { grid-template-columns: 108px 1fr 30px; }
   .seg-btn { font-size: 0.78rem; }
