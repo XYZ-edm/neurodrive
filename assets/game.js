@@ -1,4 +1,4 @@
-/* NeuroDrive — maze, vehicle physics and rendering.
+/* NeuroDrive -- maze, vehicle physics and rendering.
  *
  * This file deliberately knows nothing about EEG hardware. It consumes a
  * small, device-agnostic control signal:
@@ -6,9 +6,9 @@
  *   { connected, focus, calm, throttle, brake, turns[] }
  *
  * Three sources can produce that signal:
- *   keyboard  — arrow keys, always available
- *   simulator — synthetic signal + autopilot, for demos without hardware
- *   live      — an EEG bridge on 127.0.0.1:8000 (see docs/PROTOCOL.md)
+ *   keyboard  -- arrow keys, always available
+ *   simulator -- synthetic signal + autopilot, for demos without hardware
+ *   live      -- an EEG bridge on 127.0.0.1:8000 (see docs/PROTOCOL.md)
  *
  * Swap the source and nothing below changes. That is the whole point: the
  * same control contract that drives this car is meant to drive a physical
@@ -41,8 +41,8 @@ const centerOf = ({ r, c }) => ({ x: c * CELL + CELL / 2, y: r * CELL + CELL / 2
 // ------------------------------------------------------------- vehicle
 
 const CAR_R = 21;
-const TOP_SPEED = 215;   // px/s at throttle 1
-const TURN_TIME = 0.22;  // seconds to sweep 90 degrees
+const TOP_SPEED = 215;    // px/s at throttle 1
+const TURN_RATE = 90 / 0.22;  // deg/s -- a 90 degree turn takes 0.22 s
 
 const canvas = document.getElementById("stage");
 const ctx = canvas.getContext("2d");
@@ -56,6 +56,11 @@ function reset() {
   blinkTally = 0;
   startedAt = performance.now();
   autopilot.reset();
+  /* Drop anything queued by the previous run or the previous input source,
+     so a turn pressed a second before the reset does not fire after it. */
+  kbTurns = [];
+  held.up = held.down = false;
+  bridge.turns = [];
   document.getElementById("veil-win").classList.add("hidden");
 }
 
@@ -99,6 +104,10 @@ addEventListener("keydown", (e) => {
   if (mode !== "keyboard") return;
   if (e.key === "ArrowUp") { held.up = true; e.preventDefault(); }
   if (e.key === "ArrowDown") { held.down = true; e.preventDefault(); }
+  /* A held arrow key auto-repeats. A blink does not: one intent, one turn.
+     Ignoring the repeat keeps the keyboard honest to the signal it stands
+     in for, instead of spinning the car while the key is down. */
+  if (e.repeat) return;
   if (e.key === "ArrowLeft") { kbTurns.push("left"); e.preventDefault(); }
   if (e.key === "ArrowRight") { kbTurns.push("right"); e.preventDefault(); }
 });
@@ -106,6 +115,9 @@ addEventListener("keyup", (e) => {
   if (e.key === "ArrowUp") held.up = false;
   if (e.key === "ArrowDown") held.down = false;
 });
+/* Tab-out with the throttle down and the keyup never arrives: the car would
+   drive on unattended. Same failure a real vehicle must not have. */
+addEventListener("blur", () => { held.up = false; held.down = false; kbTurns = []; });
 
 function fromKeyboard() {
   const t = kbTurns; kbTurns = [];
@@ -175,8 +187,19 @@ function fromSimulator() {
 const BRIDGE = "http://127.0.0.1:8000/state";
 let bridge = { connected: false, focus: 0, calm: 0, throttle: 0, brake: false, turns: [], detail: "" };
 
+/* A page served over https cannot call a plain-http bridge: the browser
+   blocks it as mixed content, and the fetch fails with the same generic
+   error as "no bridge running". Detecting it here means the hosted demo
+   says what is actually wrong instead of blaming the user's setup. */
+const INSECURE_BRIDGE = location.protocol === "https:";
+
 async function pollBridge() {
   if (mode !== "live") return;
+  if (INSECURE_BRIDGE) {
+    bridge = { ...bridge, connected: false, turns: [],
+      detail: "This page is served over https, so the browser blocks calls to a local http bridge. Run the game locally (see the README) to use a real device." };
+    return;
+  }
   try {
     const r = await fetch(BRIDGE, { cache: "no-store" });
     const s = await r.json();
@@ -217,7 +240,12 @@ function update(dt, ctrl) {
     turn(dir);
     blinkTally += dir === "right" ? 2 : 1;
   });
-  car.heading = wrap(car.heading + delta(car.target, car.heading) * Math.min(1, dt / TURN_TIME));
+  /* Constant-rate sweep, clamped so it never overshoots the target. An
+     ease-towards-target (delta * dt/T) never actually arrives, which leaves
+     the car permanently a fraction of a degree off-axis. */
+  const dTurn = delta(car.target, car.heading);
+  const step = Math.min(Math.abs(dTurn), TURN_RATE * dt);
+  car.heading = wrap(car.heading + Math.sign(dTurn) * step);
 
   const moving = ctrl.connected && !ctrl.brake;
   const speed = moving ? ctrl.throttle * TOP_SPEED : 0;
@@ -230,7 +258,7 @@ function update(dt, ctrl) {
     won = true;
     const s = ((performance.now() - startedAt) / 1000).toFixed(1);
     const unit = mode === "keyboard" ? "turns" : "blinks";
-    document.getElementById("win-time").textContent = `${s}s · ${blinkTally} ${unit}`;
+    document.getElementById("win-time").textContent = `${s}s &middot; ${blinkTally} ${unit}`;
     document.getElementById("veil-win").classList.remove("hidden");
   }
 }
@@ -255,7 +283,7 @@ function draw(ctrl) {
   ctx.font = "27px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("🏁", ex.x, ex.y);
+  ctx.fillText("\uD83C\uDFC1", ex.x, ex.y);
 
   const glow = ctrl.brake ? "#ff5f6b" : (ctrl.throttle > 0.05 ? "#45e08a" : "#4aa3ff");
   ctx.save();
@@ -288,7 +316,7 @@ function paintHud(ctrl) {
   dot.classList.toggle("ok", ctrl.connected);
   text.textContent =
     mode === "keyboard" ? "keyboard mode" :
-    mode === "simulator" ? "synthetic signal — autopilot driving" :
+    mode === "simulator" ? "synthetic signal -- autopilot driving" :
     ctrl.connected ? "EEG bridge live" : "no EEG bridge";
 
   document.getElementById("chip-blinks").textContent =
@@ -315,7 +343,7 @@ function frame(now) {
 // ------------------------------------------------------------------ ui
 
 const HINTS = {
-  keyboard: "Arrow keys — <b>↑</b> throttle · <b>↓</b> brake · <b>←</b> <b>→</b> turn.",
+  keyboard: "Arrow keys -- <b>&uarr;</b> throttle &middot; <b>&darr;</b> brake &middot; <b>&larr;</b> <b>&rarr;</b> turn.",
   simulator: "Synthetic focus/calm with an autopilot blinking at each junction. No hardware needed.",
   live: "Polling an EEG bridge on <b>127.0.0.1:8000</b>. See <b>docs/PROTOCOL.md</b> to build one.",
 };
