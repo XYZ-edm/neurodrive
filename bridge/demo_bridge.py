@@ -1,5 +1,5 @@
 """
-NeuroDrive — reference bridge.
+NeuroDrive -- reference bridge.
 
 A "bridge" is any local process that turns a biosignal into the small JSON
 contract NeuroDrive consumes (see docs/PROTOCOL.md). NeuroDrive itself never
@@ -28,7 +28,6 @@ from __future__ import annotations
 
 import http.server
 import json
-import math
 import os
 import random
 import socketserver
@@ -43,7 +42,7 @@ class SyntheticSource:
 
     Produces a plausible-looking control signal: two slow-moving continuous
     values plus occasional discrete turn events. Swap this out for your own
-    hardware adapter — `read()` is the entire interface.
+    hardware adapter -- `read()` is the entire interface.
     """
 
     TURN_EVERY_S = 3.0
