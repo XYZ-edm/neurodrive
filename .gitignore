@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+.venv/
+venv/
+
+# Never commit biometric recordings. Raw EEG is personal data, and anything
+# committed here stays in git history even after the repo is made public.
+*.csv
+dati/
+data/recordings/

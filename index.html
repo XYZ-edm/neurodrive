@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeuroDrive — escape the maze with your mind</title>
+<meta name="description" content="A maze you escape using focus, calm and blinks. Playable with a keyboard, a built-in signal simulator, or a real EEG headset.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="masthead">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <h1>NeuroDrive</h1>
+  </div>
+  <p class="tagline">Escape the maze using focus, calm, and blinks.</p>
+</header>
+
+<main class="shell">
+
+  <section class="panel" aria-label="Input source">
+    <div class="seg" role="tablist" aria-label="Control source">
+      <button class="seg-btn is-active" data-mode="keyboard" role="tab" aria-selected="true">⌨️ Keyboard</button>
+      <button class="seg-btn" data-mode="simulator" role="tab" aria-selected="false">🎲 Simulator</button>
+      <button class="seg-btn" data-mode="live" role="tab" aria-selected="false">🧠 Live EEG</button>
+    </div>
+    <p class="seg-hint" id="mode-hint">Arrow keys — <b>↑</b> throttle · <b>↓</b> brake · <b>←</b> <b>→</b> turn.</p>
+  </section>
+
+  <section class="stage-wrap">
+    <div class="hud">
+      <div class="meter">
+        <span class="meter-label">Focus <span class="meter-sub">throttle</span></span>
+        <div class="meter-track"><i id="bar-focus" class="meter-fill focus"></i></div>
+        <span class="meter-val" id="val-focus">0</span>
+      </div>
+      <div class="meter">
+        <span class="meter-label">Calm <span class="meter-sub">brake</span></span>
+        <div class="meter-track"><i id="bar-calm" class="meter-fill calm"></i></div>
+        <span class="meter-val" id="val-calm">0</span>
+      </div>
+      <div class="statline">
+        <span class="dot" id="link-dot"></span>
+        <span id="link-text">keyboard mode</span>
+        <span class="spacer"></span>
+        <span class="chip" id="chip-blinks">blinks 0</span>
+        <span class="chip" id="chip-timer">0.0s</span>
+      </div>
+    </div>
+
+    <div class="stage">
+      <canvas id="stage" width="640" height="480" aria-label="Maze"></canvas>
+
+      <div class="veil hidden" id="veil-win">
+        <div class="veil-card">
+          <div class="veil-icon">🏁</div>
+          <h2>Maze cleared</h2>
+          <p id="win-time"></p>
+          <button class="btn" id="btn-again">Run it again</button>
+        </div>
+      </div>
+
+      <div class="veil hidden" id="veil-signal">
+        <div class="veil-card">
+          <div class="veil-icon">📡</div>
+          <h2>Waiting for signal</h2>
+          <p id="signal-detail">No EEG bridge detected on <code>127.0.0.1:8000</code>.</p>
+          <p class="veil-fine">The car stays parked while the signal is unreliable — by design.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="legend">
+    <div class="legend-item"><b>Focus ↑</b><span>accelerate</span></div>
+    <div class="legend-item"><b>Calm ↑</b><span>brake</span></div>
+    <div class="legend-item"><b>1 blink</b><span>turn left</span></div>
+    <div class="legend-item"><b>2 blinks</b><span>turn right</span></div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <span>Continuous mental state steers the car. Discrete blinks steer the intent.</span>
+</footer>
+
+<script src="assets/game.js"></script>
+</body>
+</html>
