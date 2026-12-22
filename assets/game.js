@@ -258,7 +258,7 @@ function update(dt, ctrl) {
     won = true;
     const s = ((performance.now() - startedAt) / 1000).toFixed(1);
     const unit = mode === "keyboard" ? "turns" : "blinks";
-    document.getElementById("win-time").textContent = `${s}s &middot; ${blinkTally} ${unit}`;
+    document.getElementById("win-time").textContent = `${s}s · ${blinkTally} ${unit}`;
     document.getElementById("veil-win").classList.remove("hidden");
   }
 }
