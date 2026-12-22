@@ -6,7 +6,7 @@
  *   { connected, focus, calm, throttle, brake, turns[] }
  *
  * Three sources can produce that signal:
- *   keyboard  -- arrow keys, always available
+ *   keyboard  -- arrow keys, or the on-screen pad on touch screens
  *   simulator -- synthetic signal + autopilot, for demos without hardware
  *   live      -- an EEG bridge on 127.0.0.1:8000 (see docs/PROTOCOL.md)
  *
@@ -118,6 +118,30 @@ addEventListener("keyup", (e) => {
 /* Tab-out with the throttle down and the keyup never arrives: the car would
    drive on unattended. Same failure a real vehicle must not have. */
 addEventListener("blur", () => { held.up = false; held.down = false; kbTurns = []; });
+
+/* --- touch: the same two holds and two one-shot turns as the arrow keys,
+       feeding the same variables, so the car cannot tell them apart. --- */
+const TOUCH = matchMedia("(pointer: coarse)").matches;
+const pad = document.getElementById("pad");
+
+document.querySelectorAll(".pad-btn").forEach((btn) => {
+  const { hold, turn: dir } = btn.dataset;
+  const release = () => {
+    btn.classList.remove("is-down");
+    if (hold) held[hold] = false;
+  };
+  btn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    if (mode !== "keyboard") return;
+    /* Capture, so a thumb that slides off the button still releases it. */
+    btn.setPointerCapture(e.pointerId);
+    btn.classList.add("is-down");
+    if (hold) held[hold] = true;
+    else kbTurns.push(dir);
+  });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => btn.addEventListener(ev, release));
+  btn.addEventListener("contextmenu", (e) => e.preventDefault());
+});
 
 function fromKeyboard() {
   const t = kbTurns; kbTurns = [];
@@ -315,7 +339,7 @@ function paintHud(ctrl) {
   const text = document.getElementById("link-text");
   dot.classList.toggle("ok", ctrl.connected);
   text.textContent =
-    mode === "keyboard" ? "keyboard mode" :
+    mode === "keyboard" ? (TOUCH ? "touch mode" : "keyboard mode") :
     mode === "simulator" ? "synthetic signal -- autopilot driving" :
     ctrl.connected ? "EEG bridge live" : "no EEG bridge";
 
@@ -343,7 +367,8 @@ function frame(now) {
 // ------------------------------------------------------------------ ui
 
 const HINTS = {
-  keyboard: "Arrow keys -- <b>&uarr;</b> throttle &middot; <b>&darr;</b> brake &middot; <b>&larr;</b> <b>&rarr;</b> turn.",
+  keyboard: TOUCH ? "Hold <b>Go</b> to drive, tap <b>&larr;</b> <b>&rarr;</b> to turn." :
+    "Arrow keys -- <b>&uarr;</b> throttle &middot; <b>&darr;</b> brake &middot; <b>&larr;</b> <b>&rarr;</b> turn.",
   simulator: "Synthetic focus/calm with an autopilot blinking at each junction. No hardware needed.",
   live: "Polling an EEG bridge on <b>127.0.0.1:8000</b>. See <b>docs/PROTOCOL.md</b> to build one.",
 };
@@ -357,12 +382,19 @@ document.querySelectorAll(".seg-btn").forEach((btn) => {
     btn.classList.add("is-active");
     btn.setAttribute("aria-selected", "true");
     mode = btn.dataset.mode;
+    pad.classList.toggle("hidden", mode !== "keyboard");
     document.getElementById("mode-hint").innerHTML = HINTS[mode];
     reset();
   });
 });
 
 document.getElementById("btn-again").addEventListener("click", reset);
+
+if (TOUCH) {
+  document.body.classList.add("touch");
+  document.getElementById("manual-label").textContent = "Touch";
+  document.getElementById("mode-hint").innerHTML = HINTS.keyboard;
+}
 
 reset();
 requestAnimationFrame(frame);

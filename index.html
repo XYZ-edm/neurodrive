@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NeuroDrive &mdash; escape the maze with your mind</title>
 <meta name="description" content="A maze you escape using focus, calm and blinks. Playable with a keyboard, a built-in signal simulator, or a real EEG headset.">
+<link rel="canonical" href="https://xyz-edm.github.io/neurodrive/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://xyz-edm.github.io/neurodrive/">
+<meta property="og:title" content="NeuroDrive: escape the maze with your mind">
+<meta property="og:description" content="Focus is the throttle, calm is the brake, blinks steer. Play it in your browser, no headset needed.">
+<meta property="og:image" content="https://xyz-edm.github.io/neurodrive/assets/social.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="A glowing car in a dark maze, heading for the finish flag">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -23,7 +33,7 @@
 
   <section class="panel" aria-label="Input source">
     <div class="seg" role="tablist" aria-label="Control source">
-      <button class="seg-btn is-active" data-mode="keyboard" role="tab" aria-selected="true">&#8964;&#65039; Keyboard</button>
+      <button class="seg-btn is-active" data-mode="keyboard" role="tab" aria-selected="true">&#8964;&#65039; <span id="manual-label">Keyboard</span></button>
       <button class="seg-btn" data-mode="simulator" role="tab" aria-selected="false">&#127922; Simulator</button>
       <button class="seg-btn" data-mode="live" role="tab" aria-selected="false">&#129504; Live EEG</button>
     </div>
@@ -62,6 +72,7 @@
           <h2>Maze cleared</h2>
           <p id="win-time"></p>
           <button class="btn" id="btn-again">Run it again</button>
+          <p class="veil-link"><a href="https://github.com/XYZ-edm/neurodrive">See how it works on GitHub</a></p>
         </div>
       </div>
 
@@ -76,6 +87,14 @@
     </div>
   </section>
 
+  <!-- Shown on touch screens only, while the player is driving by hand. -->
+  <div class="pad" id="pad" role="group" aria-label="Touch controls">
+    <button class="pad-btn" data-turn="left" aria-label="Turn left">&larr;</button>
+    <button class="pad-btn" data-turn="right" aria-label="Turn right">&rarr;</button>
+    <button class="pad-btn pad-brake" data-hold="down">Brake</button>
+    <button class="pad-btn pad-go" data-hold="up">Go</button>
+  </div>
+
   <section class="legend">
     <div class="legend-item"><b>Focus &uarr;</b><span>accelerate</span></div>
     <div class="legend-item"><b>Calm &uarr;</b><span>brake</span></div>
@@ -87,6 +106,10 @@
 
 <footer class="foot">
   <span>Continuous mental state steers the car. Discrete blinks steer the intent.</span>
+  <nav class="foot-links" aria-label="Project links">
+    <a href="https://github.com/XYZ-edm/neurodrive">Source code</a>
+    <a href="https://github.com/XYZ-edm">More projects by Elio</a>
+  </nav>
 </footer>
 
 <script src="assets/game.js"></script>

@@ -42,7 +42,7 @@ the thing from a science demo into something you can actually play.
 ## Quick start
 
 **[Play it in your browser](https://XYZ-edm.github.io/neurodrive/)** &mdash; no install,
-no headset. Arrow keys to drive, or hit **Simulator** and watch it drive itself.
+no headset. Arrow keys to drive (on a phone, on-screen buttons), or hit **Simulator** and watch it drive itself.
 
 Locally, any static server works. No build step, no package install:
 
