@@ -200,7 +200,7 @@ function fromSimulator() {
     connected: true,
     focus: simFocus,
     calm: simCalm,
-    throttle: simFocus > 35 ? Math.min(1, (simFocus - 25) / 75) : 0,
+    throttle: Math.max(0, Math.min(1, (simFocus - 35) / 65)),
     brake: simCalm > 70,
     turns,
   };
@@ -216,6 +216,20 @@ let bridge = { connected: false, focus: 0, calm: 0, throttle: 0, brake: false, t
    error as "no bridge running". Detecting it here means the hosted demo
    says what is actually wrong instead of blaming the user's setup. */
 const INSECURE_BRIDGE = location.protocol === "https:";
+
+/* A bridge that sends `recent_turns` repeats each turn for about a second,
+   numbered, so a lost response or a second tab cannot swallow it. Run only the
+   numbers not seen yet. Bridges that send just `turns` work as before. */
+let lastTurnSeq = null;
+
+function newTurns(s) {
+  if (!Array.isArray(s.recent_turns)) return s.turns ?? [];
+  const first = lastTurnSeq === null;
+  const fresh = s.recent_turns.filter((e) => first || e.seq > lastTurnSeq);
+  lastTurnSeq = Math.max(lastTurnSeq ?? 0, ...fresh.map((e) => e.seq));
+  // On the first poll the log holds turns from before this page was listening.
+  return first ? s.turns ?? [] : fresh.map((e) => e.turn);
+}
 
 async function pollBridge() {
   if (mode !== "live") return;
@@ -233,7 +247,7 @@ async function pollBridge() {
       calm: s.calm ?? 0,
       throttle: s.throttle ?? 0,
       brake: !!s.brake,
-      turns: s.turns ?? [],
+      turns: newTurns(s),
       detail: s.detail || "",
     };
   } catch {

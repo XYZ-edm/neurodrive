@@ -26,6 +26,7 @@ you can host the page elsewhere during development.
 
 from __future__ import annotations
 
+import collections
 import http.server
 import json
 import os
@@ -69,9 +70,8 @@ class SyntheticSource:
             turns.append("right" if self._flip else "left")
             self._flip = not self._flip
 
-        throttle = 0.0
-        if self._focus >= 35.0:
-            throttle = min(1.0, (self._focus - 25.0) / 75.0)
+        # Ramps up from 0 at the edge of the dead zone, so the car eases off.
+        throttle = max(0.0, min(1.0, (self._focus - 35.0) / 65.0))
 
         return {
             "connected": True,
@@ -95,9 +95,36 @@ DISCONNECTED = {
 }
 
 
+class TurnLog:
+    """Numbers each turn and keeps it for a moment instead of sending it once.
+
+    `turns` alone reaches only whoever polls first, so a dropped response or a
+    second open tab loses it. With a number on each turn, every client can pick
+    out the ones it has not executed yet. Old turns are dropped on purpose: a
+    late blink should not steer the car.
+    """
+
+    KEEP_S = 1.0
+
+    def __init__(self) -> None:
+        # Starting from the clock keeps numbers rising across bridge restarts.
+        self._seq = int(time.time() * 1000)
+        self._log: collections.deque = collections.deque()
+
+    def update(self, turns) -> list[dict]:
+        now = time.monotonic()
+        for turn in turns:
+            self._seq += 1
+            self._log.append((now, {"seq": self._seq, "turn": turn}))
+        while self._log and now - self._log[0][0] > self.KEEP_S:
+            self._log.popleft()
+        return [event for _, event in self._log]
+
+
 def serve(source, port: int = 8000, host: str = "127.0.0.1") -> None:
     """Serve the game and expose `source.read()` at GET /state."""
     lock = threading.Lock()
+    turn_log = TurnLog()
 
     class Handler(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *args, **kwargs):
@@ -108,7 +135,8 @@ def serve(source, port: int = 8000, host: str = "127.0.0.1") -> None:
                 return super().do_GET()
             try:
                 with lock:
-                    state = source.read()
+                    state = dict(source.read())
+                    state["recent_turns"] = turn_log.update(state.get("turns") or [])
             except Exception as exc:  # a flaky device must not kill the server
                 state = dict(DISCONNECTED, detail=f"source error: {exc}")
             body = json.dumps(state).encode()
