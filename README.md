@@ -9,7 +9,7 @@ Focus is the throttle. Calm is the brake. Blinks are the steering wheel.
 
 <a href="#quick-start"><img alt="no dependencies" src="https://img.shields.io/badge/dependencies-none-45e08a?style=flat-square"></a>
 <a href="#quick-start"><img alt="python" src="https://img.shields.io/badge/python-3.9%2B-4aa3ff?style=flat-square"></a>
-<a href="#the-contract-is-tested"><img alt="tests" src="https://img.shields.io/badge/contract%20tests-8%2F8-45e08a?style=flat-square"></a>
+<a href="#the-contract-is-tested"><img alt="tests" src="https://img.shields.io/badge/contract%20tests-11%2F11-45e08a?style=flat-square"></a>
 <a href="docs/PROTOCOL.md"><img alt="protocol" src="https://img.shields.io/badge/bring%20your%20own-device-ffd166?style=flat-square"></a>
 <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-8b93a7?style=flat-square"></a>
 
@@ -62,7 +62,7 @@ figure below is reproducible from this repository on any machine.
 |---|---|
 | Autopilot clears the maze (Simulator mode) | **9.76 s &plusmn; 0.27** over 28 consecutive runs |
 | Blinks needed for the optimal line | **7**, on every single run |
-| Bridge contract tests | **8 / 8 passing**, one command, no test framework |
+| Bridge contract tests | **11 / 11 passing**, one command, no test framework |
 | Added input latency from the 10 Hz poll | **&le; 100 ms**, ~50 ms on average |
 | Everything the browser downloads to play | **22 KB** uncompressed, **7.6 KB** gzipped |
 | Runtime dependencies | **0** npm packages, Python standard library only |
@@ -80,11 +80,12 @@ about.
 python bridge/test_bridge.py
 ```
 
-Eight tests, standard library only, against the real HTTP server rather than a
+Eleven tests, standard library only, against the real HTTP server rather than a
 mock &mdash; the wire format *is* the contract. They check the response schema and
 value ranges, that `/state` is served uncacheable, that the `turns` queue
-drains exactly once, and that a source which raises an exception degrades to
-`connected: false` instead of taking the server down with it.
+drains exactly once, that a turn survives a lost response, and that a source
+which raises an exception degrades to `connected: false` instead of taking the
+server down with it.
 
 They exist mostly for other people: if you write a bridge for your own device,
 point this file at it and find out whether you got the contract right.

@@ -40,6 +40,7 @@ Polled roughly 10× per second. It must be cheap and must never block.
 | `throttle` | 0.0–1.0 | How hard to drive forward. |
 | `brake` | bool | Overrides `throttle` completely. |
 | `turns` | array | Discrete 90° steering events: `"left"` / `"right"`. |
+| `recent_turns` | array | Optional. The last second of turns, numbered: `{"seq": 12, "turn": "left"}`. |
 | `detail` | string | Optional. Shown to the user when disconnected. |
 
 ## Two rules that matter
@@ -49,6 +50,13 @@ Polled roughly 10× per second. It must be cheap and must never block.
 Each event is consumed exactly once. Return the events that occurred *since the
 last poll*, then clear your buffer. Do not re-send an event on the next poll —
 the car would spin. If two events arrive between polls, return both, in order.
+
+Sent only once, a turn is lost if that response is lost, or if a second open tab
+polls first. `serve()` fixes this for you: it copies each turn into
+`recent_turns` with a number and repeats it for one second, and the game runs
+only the numbers it has not seen. Your `read()` does not change. If you write
+your own server you can leave the field out (the game then uses `turns`). If you
+send it, `seq` must keep rising, even after a restart.
 
 **2. `connected: false` means stop, not coast.**
 

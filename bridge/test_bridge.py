@@ -23,7 +23,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from demo_bridge import DISCONNECTED, SyntheticSource, serve  # noqa: E402
+from demo_bridge import DISCONNECTED, SyntheticSource, TurnLog, serve  # noqa: E402
 
 PORT = 8971
 BASE = f"http://127.0.0.1:{PORT}"
@@ -119,6 +119,41 @@ class BridgeContract(unittest.TestCase):
         self.assertEqual(q.read()["turns"], ["left"])
         self.assertEqual(q.read()["turns"], [])
         self.assertEqual(q.read()["turns"], [])
+
+    def test_a_turn_reaches_every_client_even_if_one_response_is_lost(self) -> None:
+        port = PORT + 2
+        threading.Thread(target=serve, args=(QueueSource(),),
+                         kwargs={"port": port}, daemon=True).start()
+        polls = []
+        for _ in range(50):
+            try:
+                while len(polls) < 3:
+                    with urllib.request.urlopen(
+                            f"http://127.0.0.1:{port}/state", timeout=3) as r:
+                        polls.append(json.loads(r.read()))
+                break
+            except (urllib.error.URLError, ConnectionError):
+                time.sleep(0.05)
+        self.assertEqual([p["turns"] for p in polls], [["left"], [], []])
+        logs = [p["recent_turns"] for p in polls]
+        self.assertEqual([e["turn"] for e in logs[0]], ["left"])
+        self.assertEqual(logs[0], logs[1])      # same number: not a new turn
+        self.assertEqual(logs[0], logs[2])
+
+    def test_turn_numbers_rise_and_old_turns_expire(self) -> None:
+        log = TurnLog()
+        a, b = log.update(["left", "right"])
+        self.assertLess(a["seq"], b["seq"])
+        log.KEEP_S = 0.0
+        time.sleep(0.01)
+        self.assertEqual(log.update([]), [])
+
+    def test_synthetic_throttle_starts_from_zero_without_a_jump(self) -> None:
+        s = SyntheticSource()
+        s._drift = lambda value, target, rate: value    # hold focus still
+        for focus, want in ((20.0, 0.0), (35.0, 0.0), (36.0, 0.015), (100.0, 1.0)):
+            s._focus = focus
+            self.assertAlmostEqual(s.read()["throttle"], want, places=3)
 
     def test_a_source_that_raises_reports_disconnected_instead_of_dying(self) -> None:
         """Rule 2 of the protocol: unknown state must read as 'stop'."""
