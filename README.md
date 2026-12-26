@@ -4,6 +4,7 @@
 
 **A maze you escape with your mind.**
 Focus is the throttle. Calm is the brake. Blinks are the steering wheel.
+No hands needed, so it could be fun for people with paralysis or other disabilities too.
 
 <a href="https://XYZ-edm.github.io/neurodrive/"><img alt="play in browser" src="https://img.shields.io/badge/play-in%20your%20browser-45e08a?style=for-the-badge"></a>
 
@@ -38,6 +39,18 @@ the thing from a science demo into something you can actually play.
 <div align="center">
 <img src="assets/preview.svg" alt="NeuroDrive interface" width="88%">
 </div>
+
+## A game without hands
+
+With a headset, NeuroDrive needs no hands, no controller and no voice. That
+could make it a fun game for people who are paralyzed or have other
+disabilities, and I would like it to open up more entertainment made with them
+in mind.
+
+It is an early step: nobody with a disability has tested it yet, and it does
+need blinks you can control. If you or someone you know would like to try it,
+[open an issue](https://github.com/XYZ-edm/neurodrive/issues) and tell me what
+would make it work for you.
 
 ## Quick start
 
